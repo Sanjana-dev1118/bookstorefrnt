@@ -1,329 +1,275 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
 import "./Admin.css";
 
-// Same email as in Login.jsx
-const ADMIN_EMAIL = "admin@library.com";
-
 const AdminDashboard = () => {
-  const navigate = useNavigate();
-
-  const [books, setBooks] = useState([]);
-  const [users, setUsers] = useState([]);
-
-  // Form state for adding book
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
-
-  // For notifications log (just to show on screen)
-  const [notificationLog, setNotificationLog] = useState([]);
-
-  // Load data from localStorage once
-  useEffect(() => {
-    const storedBooks = JSON.parse(localStorage.getItem("books")) || [];
-    setBooks(storedBooks);
-
-    const storedUsers = JSON.parse(localStorage.getItem("users")) || [];
-    // Exclude admin (admin is not coming from users signup)
-    const filteredUsers = storedUsers.filter(
-      (u) => u.email !== ADMIN_EMAIL
-    );
-    setUsers(filteredUsers);
-  }, []);
-
-  // Helpers to save
-  const saveBooks = (updatedBooks) => {
-    setBooks(updatedBooks);
-    localStorage.setItem("books", JSON.stringify(updatedBooks));
-  };
-
-  const saveUsers = (updatedUsers) => {
-    setUsers(updatedUsers);
-    localStorage.setItem("users", JSON.stringify(updatedUsers));
-  };
-
-  // ------------------ BOOK FUNCTIONS ------------------ //
-
-  const handleAddBook = (e) => {
-    e.preventDefault();
-    if (!title.trim() || !author.trim()) return;
-
-    const newBook = {
-      id: Date.now(),
-      title: title.trim(),
-      author: author.trim(),
-      status: "available", // available or rented
-      rentedBy: "", // user email who rented
-      dueDate: "", // ISO date string
-    };
-
-    const updatedBooks = [...books, newBook];
-    saveBooks(updatedBooks);
-
-    setTitle("");
-    setAuthor("");
-  };
-
-  // Toggle status + set renter and due date if renting
-  const handleToggleStatus = (book) => {
-    let updatedBooks;
-
-    if (book.status === "available") {
-      // When changing to rented, ask for user email and due date
-      const renterEmail = window.prompt(
-        "Enter user email who is renting this book:"
-      );
-      if (!renterEmail) return;
-
-      const dueDateInput = window.prompt(
-        "Enter due date (YYYY-MM-DD):"
-      );
-      if (!dueDateInput) return;
-
-      const rentedBook = {
-        ...book,
-        status: "rented",
-        rentedBy: renterEmail,
-        dueDate: dueDateInput,
-      };
-
-      updatedBooks = books.map((b) =>
-        b.id === book.id ? rentedBook : b
-      );
-    } else {
-      // Changing from rented → available
-      const availableBook = {
-        ...book,
-        status: "available",
-        rentedBy: "",
-        dueDate: "",
-      };
-
-      updatedBooks = books.map((b) =>
-        b.id === book.id ? availableBook : b
-      );
-    }
-
-    saveBooks(updatedBooks);
-  };
-
-  const handleDeleteBook = (id) => {
-    const updatedBooks = books.filter((book) => book.id !== id);
-    saveBooks(updatedBooks);
-  };
-
-  // ------------------ USER FUNCTIONS ------------------ //
-
-  const handleBlockUser = (email) => {
-    const updatedUsers = users.map((user) =>
-      user.email === email ? { ...user, isBlocked: true } : user
-    );
-    saveUsers(updatedUsers);
-  };
-
-  const handleUnblockUser = (email) => {
-    const updatedUsers = users.map((user) =>
-      user.email === email ? { ...user, isBlocked: false } : user
-    );
-    saveUsers(updatedUsers);
-  };
-
-  const handleDeleteUser = (email) => {
-    const updatedUsers = users.filter((user) => user.email !== email);
-    saveUsers(updatedUsers);
-  };
-
-  // ------------------ NOTIFICATION (SIMULATED EMAIL) ------------------ //
-
-  // Fake email function (frontend-only)
-  const sendEmailNotification = (toEmail, subject, message) => {
-    // Real app: call backend / email service
-    const logEntry = `Email to: ${toEmail} | Subject: ${subject} | Message: ${message}`;
-    setNotificationLog((prev) => [...prev, logEntry]);
-    console.log(logEntry);
-  };
-
-  const handleSendOverdueNotifications = () => {
-    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-
-    const overdueBooks = books.filter(
-      (book) =>
-        book.status === "rented" &&
-        book.dueDate &&
-        book.dueDate < today
-    );
-
-    if (overdueBooks.length === 0) {
-      alert("No overdue books found.");
-      return;
-    }
-
-    overdueBooks.forEach((book) => {
-      if (book.rentedBy) {
-        const subject = "Library Rental Period Expired";
-        const message = `Your rental period for the book "${book.title}" has expired. Please return it as soon as possible.`;
-        sendEmailNotification(book.rentedBy, subject, message);
-      }
-    });
-
-    alert("Overdue notifications processed (simulated). Check log below.");
-  };
-
-  // ------------------ LOGOUT ------------------ //
-
-  const handleLogout = () => {
-    localStorage.removeItem("loggedInUser");
-    navigate("/login");
-  };
+  const [active, setActive] = useState("dashboard");
 
   return (
-    <div className="admin-container">
-      <h1>Admin Dashboard</h1>
+    <>
+      {/* HEADER */}
+      <div className="header">
+        <h1 className="heading">
+          <strong>Admin Dashboard</strong>
+        </h1>
 
-      <button className="admin-btn logout-btn">
-        Logout
-      </button>
-
-      {/* ----------------- BOOK MANAGEMENT ----------------- */}
-      <section className="section-box">
-        <h2>Manage Books</h2>
-
-        <form onSubmit={handleAddBook} style={{ marginBottom: "20px" }}>
-          <input
-            type="text"
-            placeholder="Book Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="admin-input"
-          />
-          <input
-            type="text"
-            placeholder="Author Name"
-            value={author}
-            onChange={(e) => setAuthor(e.target.value)}
-            required
-            style={{ marginRight: "10px" }}
-          />
-          <button className="admin-btn">Add Book</button>
-        </form>
-
-        <h3>All Books</h3>
-        {books.length === 0 ? (
-          <p>No books added yet.</p>
-        ) : (
-            <table className="admin-table">
-            
-              <tr>
-                <th>Sl No</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Blocked?</th>
-                <th>Actions</th>
-              </tr>
-            
-            <tbody>
-              {users.map((user, index) => (
-                <tr key={user.email}>
-                  <td>{index + 1}</td>
-                  <td>{user.name}</td>
-                  <td>{user.email}</td>
-                  <td>{user.isBlocked ? "Yes" : "No"}</td>
-                  <td>
-                    {user.isBlocked ? (
-                      <button className="admin-btn unblock-btn">Unblock</button>
-                    ) : (
-                      <button className="admin-btn block-btn">Block</button>
-                    )}
-                    <button className="admin-btn delete-btn" style={{ marginLeft: "10px" }}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* Logout only in main dashboard */}
+        {active === "dashboard" && (
+          <button
+            className="logout"
+            onClick={() => (window.location.href = "/")}
+          >
+            Logout
+          </button>
         )}
+      </div>
 
-        <button
-          style={{ marginTop: "20px" }}
-          onClick={handleSendOverdueNotifications}
-        >
-          Send Overdue Notifications (Simulated Email)
-        </button>
-      </section>
-
-      {/* ----------------- USER MANAGEMENT ----------------- */}
-      <section style={{ marginBottom: "30px" }}>
-        <h2>Manage Users</h2>
-        {users.length === 0 ? (
-          <p>No registered users yet.</p>
-        ) : (
-          <table border="1" cellPadding="8" cellSpacing="0">
-            <thead>
-              <tr>
-                <th>Sl No</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Blocked?</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user, index) => (
-                <tr key={user.email}>
-                  <td>{index + 1}</td>
-                  <td>{user.name}</td>
-                  <td>{user.email}</td>
-                  <td>{user.isBlocked ? "Yes" : "No"}</td>
-                  <td>
-                    {user.isBlocked ? (
-                      <button
-                      className="admin-btn unblock-btn"
-                      onClick={() => handleUnblockUser(user.email)}
-                    >
-                      Unblock
-                    </button>
-                    ) : (
-                      <button
-                      className="admin-btn block-btn"
-                      onClick={() => handleBlockUser(user.email)}
-                      >
-                       Block
-                      </button>
-                    )}
-                      <button
-                      className="admin-btn delete-btn"
-                      style={{ marginLeft: "10px" }}
-                      onClick={() => handleDeleteUser(user.email)}
-                      >
-                       Delete
-                      </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      {/* ----------------- NOTIFICATION LOG ----------------- */}
-      <section>
-        <h2>Notification Log (Demo)</h2>
-        {notificationLog.length === 0 ? (
-          <p>No notifications sent yet.</p>
-        ) : (
-          <ul>
-            {notificationLog.map((log, index) => (
-              <li key={index}>{log}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* DASHBOARD CARDS */}
+      
+  {active === "dashboard" && (
+    <div className="dashboard">
+      
+  
+      <div className="grid">
+        <div className="dash-card" onClick={() => setActive("addBook")}>
+          <span className="icon">📘</span>
+          <p>Add Books</p>
+        </div>
+  
+        <div className="dash-card" onClick={() => setActive("users")}>
+          <span className="icon">👥</span>
+          <p>Manage Users</p>
+        </div>
+  
+        <div className="dash-card" onClick={() => setActive("rentals")}>
+          <span className="icon">🛒</span>
+          <p>Rental Management</p>
+        </div>
+  
+        <div className="dash-card" onClick={() => setActive("email")}>
+          <span className="icon">📧</span>
+          <p>Email Notification</p>
+        </div>
+      </div>
     </div>
+  )}
+
+      {active === "addBook" && <AddBook setActive={setActive} />}
+      {active === "users" && <ManageUsers setActive={setActive} />}
+      {active === "rentals" && <Rentals setActive={setActive} />}
+      {active === "email" && <EmailNotify setActive={setActive} />}
+    </>
   );
 };
 
 export default AdminDashboard;
 
+/* ================= ADD BOOK ================= */
+const AddBook = ({ setActive }) => {
+  return (
+    <div className="container">
+      <h2 className="page-title">Add Book</h2>
 
+      <div className="form-box">
+        <input placeholder="Unique Book ID" />
+        <input placeholder="Book Title" />
+        <input placeholder="Author Name" />
+        <input placeholder="ISBN Number" />
+        <input placeholder="Publication Year" />
+        <input placeholder="Genre" />
+      </div>
+
+      <div className="btn-group">
+        <button className="primary">Add Book</button>
+        <button className="back" onClick={() => setActive("dashboard")}>
+          Back
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ================= MANAGE USERS ================= */
+const ManageUsers = ({ setActive }) => {
+  const [users, setUsers] = useState([]);
+
+  // 🔥 Load users from signup (localStorage)
+  useEffect(() => {
+    const storedUsers = JSON.parse(localStorage.getItem("users")) || [];
+    setUsers(storedUsers);
+  }, []);
+
+  // Block / Unblock
+  const toggleBlock = (index) => {
+    const updated = [...users];
+    updated[index].blocked = !updated[index].blocked;
+    setUsers(updated);
+    localStorage.setItem("users", JSON.stringify(updated));
+  };
+
+  // Delete user
+  const deleteUser = (index) => {
+    const updated = users.filter((_, i) => i !== index);
+    setUsers(updated);
+    localStorage.setItem("users", JSON.stringify(updated));
+  };
+
+  return (
+    <div className="container">
+      <h2 className="page-title">Manage Users</h2>
+
+      {users.length === 0 && (
+        <p style={{ textAlign: "center" }}>No users found</p>
+      )}
+
+      {users.map((u, index) => (
+        <div key={index} className="row">
+          <span>{u.name}</span>
+
+          <button onClick={() => toggleBlock(index)}>
+            {u.blocked ? "Unblock" : "Block"}
+          </button>
+
+          <button
+            style={{ background: "#e74c3c" }}
+            onClick={() => deleteUser(index)}
+          >
+            Delete
+          </button>
+        </div>
+      ))}
+
+      <button className="back" onClick={() => setActive("dashboard")}>
+        Back
+      </button>
+    </div>
+  );
+};
+
+/* ================= RENTALS ================= */
+/* ================= RENTALS ================= */
+const Rentals = ({ setActive }) => {
+  const [books, setBooks] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [rentals, setRentals] = useState([]);
+
+  useEffect(() => {
+    setBooks(JSON.parse(localStorage.getItem("books")) || []);
+    setUsers(JSON.parse(localStorage.getItem("users")) || []);
+    setRentals(JSON.parse(localStorage.getItem("rentals")) || []);
+  }, []);
+
+  const getUserName = (email) => {
+    const user = users.find((u) => u.email === email);
+    return user ? user.name : "";
+  };
+
+  const approveRequest = (bookId, userEmail) => {
+    const updatedBooks = books.map((b) =>
+      b.id === bookId
+        ? { ...b, rented: true, rentalRequest: null }
+        : b
+    );
+
+    const updatedRentals = [
+      ...rentals,
+      { bookId, userEmail, status: "Rented" },
+    ];
+
+    setBooks(updatedBooks);
+    setRentals(updatedRentals);
+
+    localStorage.setItem("books", JSON.stringify(updatedBooks));
+    localStorage.setItem("rentals", JSON.stringify(updatedRentals));
+  };
+
+  const rejectRequest = (bookId) => {
+    const updatedBooks = books.map((b) =>
+      b.id === bookId ? { ...b, rentalRequest: null } : b
+    );
+
+    setBooks(updatedBooks);
+    localStorage.setItem("books", JSON.stringify(updatedBooks));
+  };
+
+  return (
+    <div className="rental-container">
+      <h2 className="page-title">Rental Status</h2>
+
+      <p>
+        <strong>Total Books:</strong> {books.length}
+      </p>
+
+      {/* TABLE HEADER */}
+      <div className="table-head">
+        <span>ID</span>
+        <span>Book</span>
+        <span>Author</span>
+        <span>Genre</span>
+        <span>Year</span>
+        <span>Status</span>
+        <span>Request / Rented By</span>
+      </div>
+
+      {books.map((b) => {
+        const rental = rentals.find((r) => r.bookId === b.id);
+
+        return (
+          <div key={b.id} className="table-row">
+            <span>{b.id}</span>
+            <span>{b.title}</span>
+            <span>{b.author}</span>
+            <span>{b.genre}</span>
+            <span>{b.year}</span>
+
+            <span className={b.rented ? "rented" : "available"}>
+              {b.rented ? "Rented" : "Available"}
+            </span>
+
+            {b.rented && rental ? (
+              <span>{getUserName(rental.userEmail)}</span>
+            ) : b.rentalRequest ? (
+              <div className="actions">
+                <button
+                  className="approve"
+                  onClick={() =>
+                    approveRequest(b.id, b.rentalRequest)
+                  }
+                >
+                  Approve
+                </button>
+                <button
+                  className="reject"
+                  onClick={() => rejectRequest(b.id)}
+                >
+                  Reject
+                </button>
+              </div>
+            ) : (
+              <span>No Request</span>
+            )}
+          </div>
+        );
+      })}
+
+      <button className="back" onClick={() => setActive("dashboard")}>
+        Back
+      </button>
+    </div>
+  );
+};
+
+
+/* ================= EMAIL ================= */
+const EmailNotify = ({ setActive }) => (
+  <div className="container">
+    <h2 className="page-title">Email Notification</h2>
+    <p>Send reminder emails for overdue books.</p>
+
+    <div className="btn-group">
+      <button className="primary">Send Emails</button>
+      <button className="back" onClick={() => setActive("dashboard")}>
+        Back
+      </button>
+    </div>
+  </div>
+);

@@ -1,14 +1,8 @@
-
+// src/pages/Login.jsx
 import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Auth.css";
-
-const predefinedAdmin = {
-  email: "admin@library.com",
-  password: "Admin@123",
-  name: "Admin",
-};
 
 const Login = () => {
   const navigate = useNavigate();
@@ -16,53 +10,36 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (
-      email === predefinedAdmin.email &&
-      password === predefinedAdmin.password
-    ) {
-      const adminData = {
-        role: "admin",
-        name: predefinedAdmin.name,
-        email: predefinedAdmin.email,
-      };
-      localStorage.setItem("loggedInUser", JSON.stringify(adminData));
-      navigate("/admindashboard", { state: adminData });
-      return;
+    try {
+      const response = await fetch("http://localhost:5000/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || "Login failed");
+        return;
+      }
+
+      localStorage.setItem("loggedInUser", JSON.stringify(data));
+
+      if (data.role === "admin") navigate("/admindashboard", { state: data });
+      else navigate("/home", { state: data });
+    } catch (err) {
+      setError("Server error, try again.");
     }
-
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-    const user = users.find(
-      (u) => u.email === email && u.password === password
-    );
-
-    if (!user) {
-      setError("Invalid email or password");
-      return;
-    }
-
-    if (user.isBlocked) {
-      setError("Your account has been blocked by the admin.");
-      return;
-    }
-
-    const userData = {
-      role: "user",
-      name: user.name,
-      email: user.email,
-    };
-
-    localStorage.setItem("loggedInUser", JSON.stringify(userData));
-    navigate("/home", { state: userData });
   };
 
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
-        {/* LEFT SIDE */}
         <div className="auth-left">
           <h2>Continue Your Learning Journey!</h2>
           <p>Login to access your dashboard</p>
@@ -72,7 +49,6 @@ const Login = () => {
           />
         </div>
 
-        {/* RIGHT SIDE */}
         <div className="auth-right">
           <form onSubmit={handleLogin}>
             <input

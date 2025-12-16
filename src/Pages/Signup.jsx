@@ -1,19 +1,16 @@
 // src/pages/Signup.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-import "../Pages/Signup.css";
+import "./Signup.css";
 
 const Signup = () => {
   const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     name: "",
     age: "",
     place: "",
     email: "",
     phone: "",
-    contact: "",
     education: "",
     password: "",
     terms: false,
@@ -29,7 +26,6 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!formData.terms) {
       alert("You must accept the terms and conditions");
       return;
@@ -42,107 +38,62 @@ const Signup = () => {
         body: JSON.stringify(formData),
       });
 
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const data = await response.json();
+        alert(data.message || "Signup failed");
+        return;
+      }
 
       alert("SignUp successful");
-      navigate("/");
+      navigate("/login");
     } catch (error) {
-      alert("SignUp failed");
+      alert("Signup failed. Please try again.");
     }
   };
 
   return (
     <div className="signup-page bg-image">
       <div className="signup-box">
-        <h1>
-          <strong>Signup</strong>
-        </h1>
-
+        <h1>Signup</h1>
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label>Name</label>
-            <input
-              name="name"
-             
-              onChange={handleChange}
-              required
-            />
+            <input name="name" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Age</label>
-            <input
-              name="age"
-              type="number"
-              
-              onChange={handleChange}
-              required
-            />
+            <input name="age" type="number" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Place</label>
-            <input
-              name="place"
-              placeholder="eg: Kerala"
-              onChange={handleChange}
-              required
-            />
+            <input name="place" placeholder="eg: Kerala" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Email</label>
-            <input
-              name="email"
-              type="email"
-              placeholder="eg: john@email.com"
-              onChange={handleChange}
-              required
-            />
+            <input name="email" type="email" placeholder="eg: john@email.com" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Phone</label>
-            <input
-              name="phone"
-              
-              onChange={handleChange}
-              required
-            />
+            <input name="phone" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Education</label>
-            <input
-              name="education"
-              placeholder="eg: Student"
-              onChange={handleChange}
-              required
-            />
+            <input name="education" placeholder="eg: Student" onChange={handleChange} required />
           </div>
 
           <div className="field">
             <label>Password</label>
-            <input
-              name="password"
-              type="password"
-              
-              onChange={handleChange}
-              required
-            />
+            <input name="password" type="password" onChange={handleChange} required />
           </div>
 
           <div className="terms">
-            <input
-              type="checkbox"
-              name="terms"
-              checked={formData.terms}
-              onChange={handleChange}
-            />
-            <label>
-              I accept If late returns or damaged books may be subject to a
-              fine.
-            </label>
+            <input type="checkbox" name="terms" checked={formData.terms} onChange={handleChange} />
+            <label>I accept that late returns or damaged books may be fined.</label>
           </div>
 
           <button type="submit">Sign Up</button>
